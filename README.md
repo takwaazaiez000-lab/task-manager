@@ -16,6 +16,8 @@ A command-line task manager written in Python.
 - Error handling with try/except
 - Organizing code into functions
 ## Web version
-1. `pip install -r requirements.txt`
-2. `python app.py`
-3. Open http://127.0.0.1:5000
+1. Install the dependencies: `pip install -r requirements.txt`
+2. Start the app: `python app.py`
+3. Open `http://127.0.0.1:5000` in your browser (works only on your own computer while the app is running)
+
+![Screenshot of the web version](screenshot-web.png)
