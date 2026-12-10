@@ -4,62 +4,73 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Task Manager</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
-    h1 { text-align: center; }
-    form.add { display: flex; gap: 8px; margin-bottom: 20px; }
-    form.add input[type=text] { flex: 1; }
-    input, button, select { padding: 8px; font-size: 14px; }
-    .filters { margin-bottom: 16px; }
-    ul { list-style: none; padding: 0; }
-    li { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #ddd; }
-    li .title { flex: 1; }
-    li.done .title { text-decoration: line-through; color: #888; }
-    .due { color: #666; font-size: 13px; }
-    li form { margin: 0; }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <h1>Task Manager</h1>
-
-  <form class="add" action="{{ url_for('add') }}" method="post">
-    <input type="text" name="title" placeholder="New task..." required>
-    <input type="date" name="due">
-    <button type="submit">Add</button>
-  </form>
-
-  <form class="filters" method="get">
-    Show:
-    <select name="show">
-      <option value="all" {{ 'selected' if show == 'all' }}>All</option>
-      <option value="pending" {{ 'selected' if show == 'pending' }}>Pending</option>
-      <option value="done" {{ 'selected' if show == 'done' }}>Done</option>
-    </select>
-    Sort:
-    <select name="sort">
-      <option value="id" {{ 'selected' if sort_by == 'id' }}>Id</option>
-      <option value="due" {{ 'selected' if sort_by == 'due' }}>Due date</option>
-    </select>
-    <button type="submit">Apply</button>
-  </form>
-
-  <ul>
-    {% for t in tasks %}
-    <li class="{{ 'done' if t['done'] }}">
-      <span class="title">{{ t['title'] }}</span>
-      {% if t['due'] %}<span class="due">due {{ t['due'] }}</span>{% endif %}
-      {% if not t['done'] %}
-      <form action="{{ url_for('complete', task_id=t['id']) }}" method="post">
-        <button type="submit">✔</button>
+  <main class="card">
+        <div class="header">
+      <h1>My Tasks</h1>
+      <form action="{{ url_for('shutdown') }}" method="post"
+            onsubmit="return confirm('Stop the app?');">
+        <button class="btn" type="submit">Exit</button>
       </form>
-      {% endif %}
-      <form action="{{ url_for('delete', task_id=t['id']) }}" method="post">
-        <button type="submit">🗑</button>
-      </form>
-    </li>
-    {% else %}
-    <li>No tasks to show.</li>
-    {% endfor %}
-  </ul>
+    </div>
+    <p class="subtitle">{{ tasks|length }} task{{ '' if tasks|length == 1 else 's' }} shown</p>
+
+    <form class="add-form" action="{{ url_for('add') }}" method="post">
+      <input type="text" name="title" placeholder="What needs to be done?" required>
+      <input type="date" name="due">
+      <button class="primary" type="submit">Add</button>
+    </form>
+
+    <div class="filters">
+      <div class="pills">
+        <span>Show</span>
+        {% for value, label in [('all', 'All'), ('pending', 'Pending'), ('done', 'Done')] %}
+        <a class="pill {{ 'active' if show == value }}"
+           href="{{ url_for('index', show=value, sort=sort_by) }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <div class="pills">
+        <span>Sort</span>
+        {% for value, label in [('id', 'Newest last'), ('due', 'Due date')] %}
+        <a class="pill {{ 'active' if sort_by == value }}"
+           href="{{ url_for('index', show=show, sort=value) }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <ul class="tasks">
+      {% for t in tasks %}
+      <li class="task {{ 'done' if t['done'] }}">
+        {% if t['done'] %}
+          <span class="check checked">✓</span>
+        {% else %}
+          <form action="{{ url_for('complete', task_id=t['id']) }}" method="post">
+            <button class="check" type="submit" title="Mark as done" aria-label="Mark as done">✓</button>
+          </form>
+        {% endif %}
+
+        <div class="info">
+          <span class="title">{{ t['title'] }}</span>
+          {% if t['due'] %}
+            <span class="due {{ 'overdue' if not t['done'] and t['due'] < today }}">
+              Due {{ t['due'] }}{{ ' (overdue)' if not t['done'] and t['due'] < today }}
+            </span>
+          {% endif %}
+        </div>
+
+        <a class="btn" href="{{ url_for('edit', task_id=t['id']) }}">Edit</a>
+
+        <form action="{{ url_for('delete', task_id=t['id']) }}" method="post"
+              onsubmit="return confirm('Delete this task?');">
+          <button class="btn danger" type="submit" title="Delete task" aria-label="Delete task">×</button>
+        </form>
+      </li>
+      {% else %}
+      <li class="empty">No tasks to show. Add your first one above.</li>
+      {% endfor %}
+    </ul>
+  </main>
 </body>
 </html>

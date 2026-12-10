@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit task</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="card">
+    <h1>Edit task</h1>
+    <p class="subtitle">Change the title or the due date.</p>
+
+    <form class="edit-form" method="post">
+      <label>Title
+        <input type="text" name="title" value="{{ task['title'] }}" required>
+      </label>
+      <label>Due date
+        <input type="date" name="due" value="{{ task['due'] or '' }}">
+      </label>
+      <div class="actions">
+        <button class="primary" type="submit">Save</button>
+        <a class="btn" href="{{ url_for('index') }}">Cancel</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
