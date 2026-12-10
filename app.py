@@ -9,34 +9,45 @@ PRIORITIES = ("low", "medium", "high")
 
 def clean_priority(value):
     return value if value in PRIORITIES else "medium"
+def escape_like(text):
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
+@app.route("/")
 @app.route("/")
 def index():
     show = request.args.get("show", "all")
     sort_by = request.args.get("sort", "id")
+    q = request.args.get("q", "").strip()
+
+    conditions = []
+    params = []
+    if show == "pending":
+        conditions.append("done = 0")
+    elif show == "done":
+        conditions.append("done = 1")
+    if q:
+        conditions.append("title LIKE ? ESCAPE '\\'")
+        params.append(f"%{escape_like(q)}%")
 
     query = "SELECT * FROM tasks"
-    if show == "pending":
-        query += " WHERE done = 0"
-    elif show == "done":
-        query += " WHERE done = 1"
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
 
     if sort_by == "due":
         query += " ORDER BY due IS NULL, due"
     elif sort_by == "priority":
-        query += (" ORDER BY CASE priority WHEN 'high' THEN 1 "
+        query += (" ORDER BY CASE lower(priority) WHEN 'high' THEN 1 "
                   "WHEN 'medium' THEN 2 ELSE 3 END, id")
     else:
         query += " ORDER BY id"
 
     with get_connection() as conn:
-        tasks = conn.execute(query).fetchall()
+        tasks = conn.execute(query, params).fetchall()
 
     return render_template(
-        "index.html", tasks=tasks, show=show, sort_by=sort_by,
+        "index.html", tasks=tasks, show=show, sort_by=sort_by, q=q,
         today=date.today().isoformat(),
     )
-
 @app.route("/add", methods=["POST"])
 def add():
     title = request.form.get("title", "").strip()

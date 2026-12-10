@@ -21,32 +21,32 @@
       </select>
       <button class="primary" type="submit">Add</button>
     </form>
+        <form class="search-form" method="get" action="{{ url_for('index') }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search tasks...">
+      <input type="hidden" name="show" value="{{ show }}">
+      <input type="hidden" name="sort" value="{{ sort_by }}">
+      <button class="btn" type="submit">Search</button>
+      {% if q %}
+        <a class="btn" href="{{ url_for('index', show=show, sort=sort_by) }}">Clear</a>
+      {% endif %}
+    </form>
 
-       <div class="filters">
+           <div class="filters">
       <div class="pills">
         <span>Show</span>
         {% for value, label in [('all', 'All'), ('pending', 'Pending'), ('done', 'Done')] %}
         <a class="pill {{ 'active' if show == value }}"
-           href="{{ url_for('index', show=value, sort=sort_by) }}">{{ label }}</a>
+           href="{{ url_for('index', show=value, sort=sort_by, q=q or None) }}">{{ label }}</a>
         {% endfor %}
       </div>
       <div class="pills">
         <span>Sort</span>
         {% for value, label in [('id', 'Added'), ('due', 'Due date'), ('priority', 'Priority')] %}
         <a class="pill {{ 'active' if sort_by == value }}"
-           href="{{ url_for('index', show=show, sort=value) }}">{{ label }}</a>
+           href="{{ url_for('index', show=show, sort=value, q=q or None) }}">{{ label }}</a>
         {% endfor %}
       </div>
     </div>
-      <div class="pills">
-        <span>Sort</span>
-        {% for value, label in [('id', 'Newest last'), ('due', 'Due date')] %}
-        <a class="pill {{ 'active' if sort_by == value }}"
-           href="{{ url_for('index', show=show, sort=value) }}">{{ label }}</a>
-        {% endfor %}
-      </div>
-    </div>
-
     <ul class="tasks">
       {% for t in tasks %}
       <li class="task {{ 'done' if t['done'] }}">
@@ -78,7 +78,9 @@
         </form>
       </li>
       {% else %}
-      <li class="empty">No tasks to show. Add your first one above.</li>
+           <li class="empty">
+        {% if q %}No tasks match "{{ q }}".{% else %}No tasks to show. Add your first one above.{% endif %}
+      </li>
       {% endfor %}
     </ul>
   </main>

@@ -154,3 +154,5 @@ input:focus { outline: 2px solid var(--primary); border-color: transparent; }
 .badge.high   { background: #fee2e2; color: #b91c1c; }
 .badge.medium { background: #fef3c7; color: #b45309; }
 .badge.low    { background: #dcfce7; color: #15803d; }
+.search-form { display: flex; gap: 8px; margin-bottom: 16px; }
+.search-form input[type=search] { flex: 1; min-width: 0; }
