@@ -1,7 +1,8 @@
+import os
 import sqlite3
 from datetime import datetime
 
-DB = "tasks.db"
+DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.db")
 
 def get_connection():
     conn = sqlite3.connect(DB)

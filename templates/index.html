@@ -8,13 +8,7 @@
 </head>
 <body>
   <main class="card">
-        <div class="header">
-      <h1>My Tasks</h1>
-      <form action="{{ url_for('shutdown') }}" method="post"
-            onsubmit="return confirm('Stop the app?');">
-        <button class="btn" type="submit">Exit</button>
-      </form>
-    </div>
+            <h1>My Tasks</h1>
     <p class="subtitle">{{ tasks|length }} task{{ '' if tasks|length == 1 else 's' }} shown</p>
 
     <form class="add-form" action="{{ url_for('add') }}" method="post">
