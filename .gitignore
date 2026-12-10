@@ -1,3 +1,4 @@
 tasks.json
 tasks.db
 __pycache__/
+.pytest_cache/
