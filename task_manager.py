@@ -2,15 +2,28 @@ import os
 import sqlite3
 from datetime import datetime
 
-DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.db")
-
+DB = os.environ.get(
+    "TASKS_DB_PATH",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.db")
+)
 def get_connection():
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
     return conn
 
+
 def init_db():
     with get_connection() as conn:
+        # Create users table
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL
+            )
+        """)
+
+        # Create tasks table
         conn.execute("""
             CREATE TABLE IF NOT EXISTS tasks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -20,11 +33,27 @@ def init_db():
                 priority TEXT NOT NULL DEFAULT 'medium'
             )
         """)
-        columns = [row["name"] for row in conn.execute("PRAGMA table_info(tasks)")]
+
+        # Check existing task columns
+        columns = [
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(tasks)")
+        ]
+
+        # Add priority if it doesn't exist
         if "priority" not in columns:
-            conn.execute(
-                "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'"
-            )
+            conn.execute("""
+                ALTER TABLE tasks
+                ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'
+            """)
+
+        # Add user_id if it doesn't exist
+        if "user_id" not in columns:
+            conn.execute("""
+                ALTER TABLE tasks
+                ADD COLUMN user_id INTEGER REFERENCES users(id)
+            """)
+
 def add_task(title, due=None):
     with get_connection() as conn:
         cur = conn.execute(

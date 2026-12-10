@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,20 +9,34 @@
 </head>
 <body>
   <main class="card">
-            <h1>My Tasks</h1>
+    <header class="user-header">
+      <div>
+        <h1>My Tasks</h1>
+        <p class="subtitle">Welcome, {{ session['username'] }}!</p>
+      </div>
+      <a class="btn" href="{{ url_for('logout') }}">Logout</a>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+      {% for message in messages %}
+        <p class="flash-message">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
     <p class="subtitle">{{ tasks|length }} task{{ '' if tasks|length == 1 else 's' }} shown</p>
 
     <form class="add-form" action="{{ url_for('add') }}" method="post">
       <input type="text" name="title" placeholder="What needs to be done?" required>
       <input type="date" name="due">
-            <select name="priority" aria-label="Priority">
+      <select name="priority" aria-label="Priority">
         <option value="low">Low</option>
         <option value="medium" selected>Medium</option>
         <option value="high">High</option>
       </select>
       <button class="primary" type="submit">Add</button>
     </form>
-        <form class="search-form" method="get" action="{{ url_for('index') }}">
+
+    <form class="search-form" method="get" action="{{ url_for('index') }}">
       <input type="search" name="q" value="{{ q }}" placeholder="Search tasks...">
       <input type="hidden" name="show" value="{{ show }}">
       <input type="hidden" name="sort" value="{{ sort_by }}">
@@ -31,56 +46,62 @@
       {% endif %}
     </form>
 
-           <div class="filters">
+    <div class="filters">
       <div class="pills">
         <span>Show</span>
         {% for value, label in [('all', 'All'), ('pending', 'Pending'), ('done', 'Done')] %}
-        <a class="pill {{ 'active' if show == value }}"
-           href="{{ url_for('index', show=value, sort=sort_by, q=q or None) }}">{{ label }}</a>
+          <a class="pill {{ 'active' if show == value }}"
+             href="{{ url_for('index', show=value, sort=sort_by, q=q or None) }}">{{ label }}</a>
         {% endfor %}
       </div>
+
       <div class="pills">
         <span>Sort</span>
         {% for value, label in [('id', 'Added'), ('due', 'Due date'), ('priority', 'Priority')] %}
-        <a class="pill {{ 'active' if sort_by == value }}"
-           href="{{ url_for('index', show=show, sort=value, q=q or None) }}">{{ label }}</a>
+          <a class="pill {{ 'active' if sort_by == value }}"
+             href="{{ url_for('index', show=show, sort=value, q=q or None) }}">{{ label }}</a>
         {% endfor %}
       </div>
     </div>
+
     <ul class="tasks">
       {% for t in tasks %}
-      <li class="task {{ 'done' if t['done'] }}">
-        {% if t['done'] %}
-          <span class="check checked">✓</span>
-        {% else %}
-          <form action="{{ url_for('complete', task_id=t['id']) }}" method="post">
-            <button class="check" type="submit" title="Mark as done" aria-label="Mark as done">✓</button>
-          </form>
-        {% endif %}
+        <li class="task {{ 'done' if t['done'] }}">
+          {% if t['done'] %}
+            <span class="check checked">✓</span>
+          {% else %}
+            <form action="{{ url_for('complete', task_id=t['id']) }}" method="post">
+              <button class="check" type="submit" title="Mark as done" aria-label="Mark as done">✓</button>
+            </form>
+          {% endif %}
 
-               <div class="info">
-          <span class="title">{{ t['title'] }}</span>
-          <div class="meta">
-            <span class="badge {{ t['priority'] }}">{{ t['priority'] }}</span>
-            {% if t['due'] %}
-              <span class="due {{ 'overdue' if not t['done'] and t['due'] < today }}">
-                Due {{ t['due'] }}{{ ' (overdue)' if not t['done'] and t['due'] < today }}
-              </span>
-            {% endif %}
+          <div class="info">
+            <span class="title">{{ t['title'] }}</span>
+            <div class="meta">
+              <span class="badge {{ t['priority'] }}">{{ t['priority'] }}</span>
+              {% if t['due'] %}
+                <span class="due {{ 'overdue' if not t['done'] and t['due'] < today }}">
+                  Due {{ t['due'] }}{{ ' (overdue)' if not t['done'] and t['due'] < today }}
+                </span>
+              {% endif %}
+            </div>
           </div>
-        </div>
 
-        <a class="btn" href="{{ url_for('edit', task_id=t['id']) }}">Edit</a>
+          <a class="btn" href="{{ url_for('edit', task_id=t['id']) }}">Edit</a>
 
-        <form action="{{ url_for('delete', task_id=t['id']) }}" method="post"
-              onsubmit="return confirm('Delete this task?');">
-          <button class="btn danger" type="submit" title="Delete task" aria-label="Delete task">×</button>
-        </form>
-      </li>
+          <form action="{{ url_for('delete', task_id=t['id']) }}" method="post"
+                onsubmit="return confirm('Delete this task?');">
+            <button class="btn danger" type="submit" title="Delete task" aria-label="Delete task">×</button>
+          </form>
+        </li>
       {% else %}
-           <li class="empty">
-        {% if q %}No tasks match "{{ q }}".{% else %}No tasks to show. Add your first one above.{% endif %}
-      </li>
+        <li class="empty">
+          {% if q %}
+            No tasks match "{{ q }}".
+          {% else %}
+            No tasks to show. Add your first one above.
+          {% endif %}
+        </li>
       {% endfor %}
     </ul>
   </main>
