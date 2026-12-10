@@ -5,6 +5,11 @@ from task_manager import get_connection, init_db
 app = Flask(__name__)
 init_db()
 
+PRIORITIES = ("low", "medium", "high")
+
+def clean_priority(value):
+    return value if value in PRIORITIES else "medium"
+
 @app.route("/")
 def index():
     show = request.args.get("show", "all")
@@ -15,7 +20,14 @@ def index():
         query += " WHERE done = 0"
     elif show == "done":
         query += " WHERE done = 1"
-    query += " ORDER BY due IS NULL, due" if sort_by == "due" else " ORDER BY id"
+
+    if sort_by == "due":
+        query += " ORDER BY due IS NULL, due"
+    elif sort_by == "priority":
+        query += (" ORDER BY CASE priority WHEN 'high' THEN 1 "
+                  "WHEN 'medium' THEN 2 ELSE 3 END, id")
+    else:
+        query += " ORDER BY id"
 
     with get_connection() as conn:
         tasks = conn.execute(query).fetchall()
@@ -29,9 +41,13 @@ def index():
 def add():
     title = request.form.get("title", "").strip()
     due = request.form.get("due") or None
+    priority = clean_priority(request.form.get("priority"))
     if title:
         with get_connection() as conn:
-            conn.execute("INSERT INTO tasks (title, due) VALUES (?, ?)", (title, due))
+            conn.execute(
+                "INSERT INTO tasks (title, due, priority) VALUES (?, ?, ?)",
+                (title, due, priority),
+            )
     return redirect(url_for("index"))
 
 @app.route("/complete/<int:task_id>", methods=["POST"])
@@ -56,11 +72,12 @@ def edit(task_id):
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         due = request.form.get("due") or None
+        priority = clean_priority(request.form.get("priority"))
         if title:
             with get_connection() as conn:
                 conn.execute(
-                    "UPDATE tasks SET title = ?, due = ? WHERE id = ?",
-                    (title, due, task_id),
+                    "UPDATE tasks SET title = ?, due = ?, priority = ? WHERE id = ?",
+                    (title, due, priority, task_id),
                 )
         return redirect(url_for("index"))
 

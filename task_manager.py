@@ -16,9 +16,15 @@ def init_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
                 done INTEGER NOT NULL DEFAULT 0,
-                due TEXT
+                due TEXT,
+                priority TEXT NOT NULL DEFAULT 'medium'
             )
         """)
+        columns = [row["name"] for row in conn.execute("PRAGMA table_info(tasks)")]
+        if "priority" not in columns:
+            conn.execute(
+                "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'"
+            )
 def add_task(title, due=None):
     with get_connection() as conn:
         cur = conn.execute(
