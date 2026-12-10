@@ -20,11 +20,22 @@ def add_task(tasks, title, due=None):
     save_tasks(tasks)
     print(f"Added task #{new_id}")
 
-def list_tasks(tasks):
-    if not tasks:
-        print("No tasks yet.")
+def list_tasks(tasks, show="all", sort_by="id"):
+    result = tasks
+
+    if show == "pending":
+        result = [t for t in tasks if not t["done"]]
+    elif show == "done":
+        result = [t for t in tasks if t["done"]]
+
+    if sort_by == "due":
+        result = sorted(result, key=lambda t: (t.get("due") is None, t.get("due") or ""))
+
+    if not result:
+        print("No tasks to show.")
         return
-    for t in tasks:
+
+    for t in result:
         mark = "✔" if t["done"] else " "
         due = t.get("due")
         due_text = f" (due {due})" if due else ""
@@ -71,6 +82,12 @@ def ask_due_date():
     except ValueError:
         print("Invalid date format, skipping due date.")
         return None
+def ask_view():
+    print("Show: 1. All  2. Pending  3. Done")
+    show = {"1": "all", "2": "pending", "3": "done"}.get(input("Choose: ").strip(), "all")
+    print("Sort by: 1. Id  2. Due date")
+    sort_by = {"1": "id", "2": "due"}.get(input("Choose: ").strip(), "id")
+    return show, sort_by
 
 def main():
     tasks = load_tasks()
@@ -84,7 +101,8 @@ def main():
             else:
                 print("Title cannot be empty.")
         elif choice == "2":
-            list_tasks(tasks)
+            show, sort_by = ask_view()
+            list_tasks(tasks, show, sort_by)
         elif choice == "3":
             task_id = ask_id()
             if task_id is not None:
